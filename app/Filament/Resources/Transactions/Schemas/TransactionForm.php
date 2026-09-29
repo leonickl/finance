@@ -10,6 +10,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 
 final class TransactionForm
 {
@@ -30,6 +31,7 @@ final class TransactionForm
                     ->required()
                     ->numeric(),
                 TextInput::make('currency')
+                    ->formatStateUsing(fn (Transaction $transaction) => $transaction->currency?->code())
                     ->default('EUR')
                     ->required(),
                 DatePicker::make('timestamp')
