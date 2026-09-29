@@ -52,7 +52,8 @@ final class BankCompareTable extends Page implements HasTable
                 TextColumn::make('text')
                     ->getStateUsing(fn ($record) => mb_strlen($record->text) > 30
                         ? mb_substr($record->text, 0, 30) . '...' : $record->text),
-                TextColumn::make('date'),
+                TextColumn::make('date')
+                    ->sortable(),
                 TextColumn::make('money')
                     ->alignEnd(),
                 TextColumn::make('proposal')
