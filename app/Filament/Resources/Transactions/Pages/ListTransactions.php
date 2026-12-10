@@ -12,6 +12,15 @@ final class ListTransactions extends ListRecords
 {
     protected static string $resource = TransactionResource::class;
 
+    public function sortTable(?string $column = null, ?string $direction = null): void
+    {
+        if ($column !== null && $column === $this->getTableSortColumn() && $direction === null) {
+            $direction = $this->getTableSortDirection() === 'desc' ? 'asc' : 'desc';
+        }
+
+        parent::sortTable($column, $direction);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
