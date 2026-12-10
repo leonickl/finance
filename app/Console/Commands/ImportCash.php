@@ -20,7 +20,7 @@ use function Laravel\Prompts\text;
 
 final class ImportCash extends Command
 {
-    protected $signature = 'cash:import {calendar_id} {--dry}';
+    protected $signature = 'cash:import {calendar_id} {--dry} {--cash-account-id=}';
 
     protected $description = 'Import cash transactions from a caldav calendar url.';
 
@@ -40,17 +40,21 @@ final class ImportCash extends Command
 
         $accounts = Account::allNotArchived();
 
-        $cash_account_id = search(
-            label: 'Target Account',
-            options: fn (string $value) => mb_strlen($value) > 0
-                ? $accounts
-                    ->filter(fn ($account) => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
-                    ->pluck('fullname', 'id')
-                    ->toArray()
-                : $accounts
-                    ->pluck('fullname', 'id')
-                    ->toArray(),
-        );
+        $cash_account_id = $this->option('cash-account-id');
+
+        if ($cash_account_id === null) {
+            $cash_account_id = search(
+                label: 'Target Account',
+                options: fn (string $value) => mb_strlen($value) > 0
+                    ? $accounts
+                        ->filter(fn ($account) => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
+                        ->pluck('fullname', 'id')
+                        ->toArray()
+                    : $accounts
+                        ->pluck('fullname', 'id')
+                        ->toArray(),
+            );
+        }
 
         $cash_account = Account::find((int) $cash_account_id);
 
