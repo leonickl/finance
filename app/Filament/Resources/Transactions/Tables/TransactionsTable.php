@@ -35,7 +35,7 @@ final class TransactionsTable
                     ->money(fn ($record) => $record->currency->code(), locale: 'de')
                     ->sortable(),
                 TextColumn::make('timestamp')
-                    ->date()
+                    ->getStateUsing(fn ($record) => $record->date->dashedDate())
                     ->sortable(),
                 TextColumn::make('claim.id')
                     ->searchable(),
