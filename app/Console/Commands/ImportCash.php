@@ -27,7 +27,7 @@ final class ImportCash extends Command
     public function handle(): void
     {
         if ($this->option('dry')) {
-            $this->table(['uid', 'date', 'text'], $this->todos()->map(fn ($todo) => [
+            $this->table(['uid', 'date', 'value', 'currency', 'text'], $this->todos()->map(fn ($todo) => [
                 'uid' => mb_substr($todo->uid, 0, 10) . '...',
                 'date' => $todo->date,
                 'value' => $todo->value,
