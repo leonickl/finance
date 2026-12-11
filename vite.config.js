@@ -1,6 +1,11 @@
+import fs from "node:fs";
 import { defineConfig } from "vite";
 import laravel from "laravel-vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
+
+const certKey = "docker/certs/finance.terra-key.pem";
+const certCrt = "docker/certs/finance.terra.pem";
+const hasCerts = fs.existsSync(certKey) && fs.existsSync(certCrt);
 
 export default defineConfig({
     plugins: [
@@ -15,6 +20,17 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        host: "0.0.0.0",
         cors: true,
+        allowedHosts: ["dev.finance.terra", "localhost"],
+        hmr: {
+            host: "dev.finance.terra",
+        },
+        https: hasCerts
+            ? {
+                  key: fs.readFileSync(certKey),
+                  cert: fs.readFileSync(certCrt),
+              }
+            : undefined,
     },
 });
