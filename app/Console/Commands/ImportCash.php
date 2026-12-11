@@ -12,6 +12,7 @@ use App\Types\Currency;
 use App\Types\Date\Date;
 use App\Types\Money;
 use Illuminate\Console\Command;
+use Throwable;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\search;
@@ -147,6 +148,14 @@ final class ImportCash extends Command
             ]);
 
             $this->line("Created transaction {$transaction->id} and noted imported record {$cash_import->id}.");
+
+            try {
+                CalDav::make()
+                    ->completeTodo($this->argument('calendar_id'), $todo->uid);
+            } catch (Throwable $e) {
+                $this->line('Error completing todo: ' . $e->getMessage());
+            }
+
             $this->newLine();
         }
     }
