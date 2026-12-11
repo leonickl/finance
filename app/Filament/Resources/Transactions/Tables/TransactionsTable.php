@@ -26,11 +26,15 @@ final class TransactionsTable
                     ->numeric(thousandsSeparator: '')
                     ->sortable(),
                 TextColumn::make('debit.name')
-                    ->getStateUsing(fn ($record) => $record->debit->fullname)
-                    ->searchable(),
+                    ->getStateUsing(fn ($record) => $record->debit->shortname)
+                    ->searchable()
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->debit_id))
+                    ->openUrlInNewTab(),
                 TextColumn::make('credit.name')
-                    ->getStateUsing(fn ($record) => $record->credit->fullname)
-                    ->searchable(),
+                    ->getStateUsing(fn ($record) => $record->credit->shortname)
+                    ->searchable()
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->credit_id))
+                    ->openUrlInNewTab(),
                 TextColumn::make('value')
                     ->money(fn ($record) => $record->currency->code(), locale: 'de')
                     ->sortable(),
@@ -38,16 +42,18 @@ final class TransactionsTable
                     ->getStateUsing(fn ($record) => $record->date->dashedDate())
                     ->sortable(),
                 TextColumn::make('claim.id')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('text')
-                    ->getStateUsing(fn ($record) => mb_strlen($record->text) > 40
-                        ? mb_substr($record->text, 0, 37) . '…'
+                    ->getStateUsing(fn ($record) => mb_strlen($record->text) > 30
+                        ? mb_substr($record->text, 0, 29) . '…'
                         : $record->text)
                     ->searchable(),
                 TextColumn::make('group_uid')
                     ->searchable(),
                 TextColumn::make('person.name')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('currency')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),

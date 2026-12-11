@@ -46,6 +46,13 @@ final class Account extends Model
         return Attribute::get(fn () => __($this->type->name) . ' – ' . $this->name);
     }
 
+    protected function shortname(): Attribute
+    {
+        return Attribute::get(fn () => strlen($this->fullname) > 20
+            ? substr(__($this->type->name), 0, 4) . ' – ' . substr($this->name, 0, 13)
+            : __($this->type->name) . ' – ' . $this->name);
+    }
+
     public static function allNotArchived(): Collection
     {
         return self::query()
