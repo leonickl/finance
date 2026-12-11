@@ -42,7 +42,8 @@ final class TransactionsTable
                 TextColumn::make('text')
                     ->getStateUsing(fn ($record) => mb_strlen($record->text) > 40
                         ? mb_substr($record->text, 0, 37) . '…'
-                        : $record->text),
+                        : $record->text)
+                    ->searchable(),
                 TextColumn::make('group_uid')
                     ->searchable(),
                 TextColumn::make('person.name')
