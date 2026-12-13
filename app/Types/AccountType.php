@@ -109,6 +109,14 @@ enum AccountType: int implements HasLabel
         return $this === self::CLAIM_INTEREST || $this === self::CLAIM;
     }
 
+    public function isPassive(): bool
+    {
+        return match ($this) {
+            self::LIABILITIES, self::COMPENSATION, self::EQUITY, self::FUTURE_EXPENSES, self::INCOME => true,
+            default => false,
+        };
+    }
+
     public function getLabel(): string
     {
         return __($this->name);
