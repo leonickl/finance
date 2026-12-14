@@ -30,6 +30,11 @@ final class AccountTransactionsTable extends Page implements HasTable
         $this->record = $this->resolveRecord($record);
     }
 
+    public function getTitle(): string
+    {
+        return 'Transactions – ' . $this->record->fullname;
+    }
+
     public function table(Table $table): Table
     {
         $query = Transaction::query()
@@ -40,11 +45,14 @@ final class AccountTransactionsTable extends Page implements HasTable
         return $table
             ->query($query)
             ->columns([
-                TextColumn::make('id'),
+                TextColumn::make('id')
+                    ->url(fn ($record) => route('filament.finance.resources.transactions.view', $record)),
                 TextColumn::make('other_account')
                     ->getStateUsing(fn ($record) => $this->record->id === $record->debit_id
                         ? $record->credit->fullname
-                        : $record->debit->fullname),
+                        : $record->debit->fullname)
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view',
+                        $this->record->id === $record->debit_id ? $record->credit_id : $record->debit_id)),
                 TextColumn::make('value')
                     ->getStateUsing(fn ($record) => $this->record->id === $record->debit_id
                         ? $record->value()

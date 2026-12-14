@@ -18,6 +18,10 @@ final class ViewAccount extends ViewRecord
     {
         return [
             EditAction::make(),
+            Action::make('transactions')
+                ->label('Transactions')
+                ->icon('heroicon-o-list-bullet')
+                ->url(fn (Account $account) => route('filament.finance.resources.accounts.transactions', $account)),
             Action::make('toggle-archived')
                 ->action(function (Account $account): void {
                     $account->archived = ! $account->archived;

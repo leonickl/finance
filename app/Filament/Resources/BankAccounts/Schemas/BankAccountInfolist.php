@@ -14,7 +14,8 @@ final class BankAccountInfolist
         return $schema
             ->components([
                 TextEntry::make('bank'),
-                TextEntry::make('account.name'),
+                TextEntry::make('account.name')
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->account_id)),
                 TextEntry::make('balance')
                     ->numeric(),
                 TextEntry::make('currency'),

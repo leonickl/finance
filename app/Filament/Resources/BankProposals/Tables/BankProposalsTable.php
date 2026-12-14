@@ -29,6 +29,7 @@ final class BankProposalsTable
                     ->searchable(),
                 TextColumn::make('account_proposal')
                     ->getStateUsing(fn ($record) => $record->accountProposal->fullname)
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->account_proposal))
                     ->sortable(),
                 TextColumn::make('text_proposal')
                     ->searchable(),

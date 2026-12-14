@@ -38,6 +38,11 @@ final class BankCompareTable extends Page implements HasTable
         $this->record = $this->resolveRecord($record);
     }
 
+    public function getTitle(): string
+    {
+        return 'Compare – ' . $this->record->label();
+    }
+
     public function table(Table $table): Table
     {
         $query = BankTransaction::query()

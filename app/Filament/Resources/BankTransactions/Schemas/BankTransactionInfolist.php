@@ -14,13 +14,18 @@ final class BankTransactionInfolist
     {
         return $schema
             ->components([
-                TextEntry::make('bankAccount.id'),
+                TextEntry::make('bankAccount.id')
+                    ->label('Bank account')
+                    ->url(fn ($record) => route('filament.finance.resources.bank-accounts.view', $record->bank_account_id)),
                 TextEntry::make('date')
                     ->date(),
                 TextEntry::make('value')
                     ->numeric(),
                 TextEntry::make('currency'),
-                TextEntry::make('transaction.id'),
+                TextEntry::make('transaction.id')
+                    ->url(fn ($record) => $record->transaction_id
+                        ? route('filament.finance.resources.transactions.view', $record->transaction_id)
+                        : null),
                 IconEntry::make('skipped')
                     ->boolean(),
                 TextEntry::make('src'),

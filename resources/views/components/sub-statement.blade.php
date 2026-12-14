@@ -8,7 +8,7 @@
         @foreach($statement->accounts as $account)
             @if(! $account->balance()->isZero())
                 <div style="font-weight:700; color:#9ca3af;">
-                    <a href={{ route('filament.finance.resources.accounts.index', $account) }}>{{ $account->name }}</a>
+                    <a href="{{ route('filament.finance.resources.accounts.view', $account) }}">{{ $account->name }}</a>
                 </div>
                 <div style="text-align:right; color:#9ca3af;">
                     {{ $account->balance() }}

@@ -15,10 +15,12 @@ final class TransactionInfolist
             ->components([
                 TextEntry::make('debit.name')
                     ->label(__('debit'))
-                    ->getStateUsing(fn ($record) => $record->debit->fullname),
+                    ->getStateUsing(fn ($record) => $record->debit->fullname)
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->debit_id)),
                 TextEntry::make('credit.name')
                     ->label(__('credit'))
-                    ->getStateUsing(fn ($record) => $record->credit->fullname),
+                    ->getStateUsing(fn ($record) => $record->credit->fullname)
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->credit_id)),
                 TextEntry::make('value')
                     ->getStateUsing(fn ($record) => (string) $record->value()),
                 TextEntry::make('timestamp')

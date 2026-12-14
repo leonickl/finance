@@ -27,7 +27,8 @@ final class BankAccountsTable
                 TextColumn::make('bank')
                     ->searchable(),
                 TextColumn::make('account.name')
-                    ->searchable(),
+                    ->searchable()
+                    ->url(fn ($record) => route('filament.finance.resources.accounts.view', $record->account_id)),
                 TextColumn::make('balance')
                     ->numeric()
                     ->sortable(),

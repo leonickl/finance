@@ -22,7 +22,9 @@ final class BankTransactionsTable
         return $table
             ->columns([
                 TextColumn::make('bankAccount.id')
-                    ->searchable(),
+                    ->label('Bank account')
+                    ->searchable()
+                    ->url(fn ($record) => route('filament.finance.resources.bank-accounts.view', $record->bank_account_id)),
                 TextColumn::make('date')
                     ->date()
                     ->sortable(),
@@ -32,7 +34,10 @@ final class BankTransactionsTable
                 TextColumn::make('currency')
                     ->searchable(),
                 TextColumn::make('transaction.id')
-                    ->searchable(),
+                    ->searchable()
+                    ->url(fn ($record) => $record->transaction_id
+                        ? route('filament.finance.resources.transactions.view', $record->transaction_id)
+                        : null),
                 IconColumn::make('skipped')
                     ->boolean(),
                 TextColumn::make('src')
