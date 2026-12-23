@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-use App\CalDav;
+use App\CalDavService;
 use Illuminate\Support\Collection;
 
 it('shows dry-run output for pending caldav todos', function (): void {
-    $fake = new class extends CalDav
+    $fake = new class implements CalDavService
     {
-        public function __construct() {}
-
         public function todos(string $calendarId): Collection
         {
             return collect([
@@ -29,9 +27,11 @@ it('shows dry-run output for pending caldav todos', function (): void {
                 ],
             ]);
         }
+
+        public function completeTodo(string $calendarId, string $taskUid): void {}
     };
 
-    app()->instance(CalDav::class, $fake);
+    app()->instance(CalDavService::class, $fake);
 
     $this->artisan('cash:import', ['calendar_id' => 'cal-1', '--dry' => true])
         ->expectsTable(['uid', 'date', 'value', 'currency', 'text'], [[
@@ -45,10 +45,8 @@ it('shows dry-run output for pending caldav todos', function (): void {
 });
 
 it('skips todos without uid during dry-run', function (): void {
-    $fake = new class extends CalDav
+    $fake = new class implements CalDavService
     {
-        public function __construct() {}
-
         public function todos(string $calendarId): Collection
         {
             return collect([
@@ -59,9 +57,11 @@ it('skips todos without uid during dry-run', function (): void {
                 ],
             ]);
         }
+
+        public function completeTodo(string $calendarId, string $taskUid): void {}
     };
 
-    app()->instance(CalDav::class, $fake);
+    app()->instance(CalDavService::class, $fake);
 
     $this->artisan('cash:import', ['calendar_id' => 'cal-1', '--dry' => true])
         ->expectsOutputToContain('Skipping todo without UID.')

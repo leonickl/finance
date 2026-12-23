@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use it\thecsea\simple_caldav_client\SimpleCalDAVClient;
 use RuntimeException;
 
-class CalDav
+final class CalDav implements CalDavService
 {
     private string $url;
 
@@ -33,9 +33,17 @@ class CalDav
         $this->password = (string) config('caldav.password');
     }
 
-    public static function make(): self
+    public static function make(): CalDavService
     {
-        return app()->bound(self::class) ? app(self::class) : new self;
+        if (app()->bound(CalDavService::class)) {
+            return app(CalDavService::class);
+        }
+
+        if (app()->bound(self::class)) {
+            return app(self::class);
+        }
+
+        return new self;
     }
 
     private function client(): SimpleCalDAVClient
