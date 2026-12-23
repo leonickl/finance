@@ -254,6 +254,36 @@ final class BankCompareTable extends Page implements HasTable
                             ->success()
                             ->send();
                     }),
+                BulkAction::make('bulk-link-transaction')
+                    ->label('Link matched transactions')
+                    ->icon('heroicon-m-link')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $bankTransactions): void {
+                        $linked = 0;
+                        $skipped = 0;
+
+                        foreach ($bankTransactions as $bankTransaction) {
+                            $matches = $this->matchingTransactions($bankTransaction);
+
+                            if ($matches->count() !== 1) {
+                                $skipped++;
+
+                                continue;
+                            }
+
+                            $bankTransaction->update([
+                                'transaction_id' => $matches->first()->id,
+                            ]);
+                            $linked++;
+                        }
+
+                        Notification::make()
+                            ->title("Linked {$linked} bank transactions" . ($skipped > 0 ? ", skipped {$skipped} (no unique match)" : ''))
+                            ->success()
+                            ->send();
+                    }),
                 BulkAction::make('bulk-create-transaction')
                     ->requiresConfirmation()
                     ->schema([
