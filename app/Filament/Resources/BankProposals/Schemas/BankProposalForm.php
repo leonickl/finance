@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\BankProposals\Schemas;
 
+use App\Models\Account;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -18,9 +20,15 @@ final class BankProposalForm
                     ->required(),
                 TextInput::make('text_contains')
                     ->required(),
-                TextInput::make('account_proposal')
-                    ->required()
-                    ->numeric(),
+                Select::make('account_proposal')
+                    ->label('Account proposal')
+                    ->options(
+                        Account::allNotArchived()
+                            ->sortBy(fn (Account $account): string => $account->fullname)
+                            ->pluck('fullname', 'id'),
+                    )
+                    ->searchable()
+                    ->required(),
                 TextInput::make('text_proposal')
                     ->required(),
             ]);
