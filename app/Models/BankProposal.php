@@ -83,7 +83,9 @@ final class BankProposal extends Model
 
     public function label(): string
     {
-        return $this->text_proposal . ' ' . $this->accountProposal->fullname;
+        $accountName = $this->accountProposal?->fullname ?? '(deleted account)';
+
+        return mb_trim($this->text_proposal . ' ' . $accountName);
     }
 
     public function accountProposal(): BelongsTo
@@ -93,15 +95,17 @@ final class BankProposal extends Model
 
     public function toArray(): array
     {
+        $account = $this->accountProposal;
+
         return [
             'id' => $this->id,
             'value_is_positive' => $this->value_is_positive,
             'text_contains' => $this->text_contains,
             'text_proposal' => $this->text_proposal,
-            'accountProposal' => [
-                'id' => $this->accountProposal->id,
-                'fullname' => $this->accountProposal->fullname,
-            ],
+            'accountProposal' => $account ? [
+                'id' => $account->id,
+                'fullname' => $account->fullname,
+            ] : null,
         ];
     }
 }
