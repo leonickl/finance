@@ -29,12 +29,33 @@ abstract readonly class CsvParser implements Parser
      */
     public function lines(string $csvContent): Collection
     {
-        return collect(explode($this->options->lineSeparator, $csvContent))->map(
-            fn (string $line) => Arr::map(
-                explode($this->options->cellSeparator, $line),
-                fn (string $cell) => CsvParser::trimQuotes($cell),
-            ),
-        );
+        $csvContent = $this->normalizeEncoding($csvContent);
+        $csvContent = str_replace(["\r\n", "\r"], "\n", $csvContent);
+
+        return collect(explode($this->options->lineSeparator, $csvContent))
+            ->map(function (string $line): array {
+                if ($this->options->trimLine !== '') {
+                    $line = mb_trim($line, $this->options->trimLine);
+                }
+
+                $cells = str_getcsv($line, $this->options->cellSeparator, '"', '\\');
+
+                return Arr::map($cells, fn (string $cell): string => self::trimQuotes(mb_trim($cell)));
+            })
+            ->filter(fn (array $cells): bool => ! (count($cells) === 1 && mb_trim($cells[0]) === ''));
+    }
+
+    protected function normalizeEncoding(string $data): string
+    {
+        $encoding = $this->options->encoding;
+
+        if ($encoding === '' || strcasecmp($encoding, 'utf-8') === 0 || strcasecmp($encoding, 'utf8') === 0) {
+            return $data;
+        }
+
+        $converted = mb_convert_encoding($data, 'UTF-8', $encoding);
+
+        return $converted !== false ? $converted : $data;
     }
 
     protected static function trimQuotes(string $string): string
@@ -47,9 +68,26 @@ abstract readonly class CsvParser implements Parser
      */
     public function findBalance(Collection $lines): ?Money
     {
+        if ($this->options->balanceLine === null || $this->options->balanceCell === null || $this->options->balanceCurrencyCell === null) {
+            return null;
+        }
+
+        $line = $lines->get($this->options->balanceLine);
+
+        if (! is_array($line)) {
+            return null;
+        }
+
+        $amount = $line[$this->options->balanceCell] ?? null;
+        $currency = $line[$this->options->balanceCurrencyCell] ?? null;
+
+        if (! is_string($amount) || ! is_string($currency) || $amount === '' || $currency === '') {
+            return null;
+        }
+
         return Money::new(
-            Number::floatFromGerman($lines[$this->options->balanceLine][$this->options->balanceCell]),
-            Currency::new($lines[$this->options->balanceLine][$this->options->balanceCurrencyCell]),
+            Number::floatFromGerman($amount),
+            Currency::new($currency),
         );
     }
 
