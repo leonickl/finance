@@ -17,6 +17,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'default_currency' => env('DEFAULT_CURRENCY', 'EUR'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

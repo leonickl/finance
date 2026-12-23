@@ -27,7 +27,7 @@ final readonly class Currency implements Htmlable
 
     public static function default(): self
     {
-        return self::new(env('DEFAULT_CURRENCY'));
+        return self::new(config('app.default_currency', 'EUR'));
     }
 
     #[Override]
