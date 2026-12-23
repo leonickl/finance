@@ -7,6 +7,7 @@ namespace App;
 use DOMDocument;
 use DOMXPath;
 use ICal\ICal;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use it\thecsea\simple_caldav_client\SimpleCalDAVClient;
@@ -14,8 +15,6 @@ use RuntimeException;
 
 final class CalDav
 {
-    private static self $instance;
-
     private string $url;
 
     private string $user;
@@ -24,47 +23,45 @@ final class CalDav
 
     private SimpleCalDAVClient $client;
 
-    private array $calendars;
+    /** @var array<int|string, mixed>|null */
+    private ?array $calendars = null;
 
     private function __construct()
     {
-        $this->url = config('caldav.url');
-        $this->user = config('caldav.user');
-        $this->password = config('caldav.password');
+        $this->url = (string) config('caldav.url');
+        $this->user = (string) config('caldav.user');
+        $this->password = (string) config('caldav.password');
 
         $this->client = new SimpleCalDAVClient;
         $this->client->connect($this->url, $this->user, $this->password);
     }
 
-    public static function make()
+    public static function make(): self
     {
-        if ( ! isset(self::$instance)) {
-            self::$instance = new self;
-        }
-
-        return self::$instance;
+        return new self;
     }
 
     public function calendars(?string $id = null)
     {
-        if ( ! isset($this->calendars)) {
+        if ($this->calendars === null) {
             $this->calendars = $this->client->findCalendars();
         }
 
         return $id === null ? collect($this->calendars)->values() : $this->calendars[$id];
     }
 
-    public function todos(string $calendarId)
+    public function todos(string $calendarId): Collection
     {
         [$protocol, $rest] = explode('://', $this->url, limit: 2);
 
         $user = rawurlencode($this->user);
         $password = rawurlencode($this->password);
-        $calendarId = rawurlencode($calendarId);
+        $encodedCalendarId = rawurlencode($calendarId);
 
-        $todos = new ICal("{$protocol}://{$user}:{$password}@{$rest}/{$calendarId}?export")->cal['VTODO'];
+        $calendar = new ICal("{$protocol}://{$user}:{$password}@{$rest}/{$encodedCalendarId}?export")->cal;
+        $todos = $calendar['VTODO'] ?? [];
 
-        return collect($todos);
+        return collect(is_array($todos) ? $todos : []);
     }
 
     public function completeTodo(string $calendarId, string $taskUid): void
