@@ -58,7 +58,11 @@ final class CalDav
     {
         [$protocol, $rest] = explode('://', $this->url, limit: 2);
 
-        $todos = new ICal("{$protocol}://{$this->user}:{$this->password}@{$rest}/{$calendarId}?export")->cal['VTODO'];
+        $user = rawurlencode($this->user);
+        $password = rawurlencode($this->password);
+        $calendarId = rawurlencode($calendarId);
+
+        $todos = new ICal("{$protocol}://{$user}:{$password}@{$rest}/{$calendarId}?export")->cal['VTODO'];
 
         return collect($todos);
     }
