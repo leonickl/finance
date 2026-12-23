@@ -29,7 +29,11 @@ final readonly class Points
 
     public function max(): float
     {
-        return $this->points->max(fn (Point $point) => $point->y());
+        if ($this->points->isEmpty()) {
+            return 0.0;
+        }
+
+        return (float) $this->points->max(fn (Point $point) => $point->y());
     }
 
     public static function make(): Points
@@ -79,6 +83,10 @@ final readonly class Points
     public function borders(): Points
     {
         $points = Points::make();
+
+        if ($this->points->isEmpty()) {
+            return $points;
+        }
 
         $points->add($this->points->first());
         $points->add($this->points->last());
