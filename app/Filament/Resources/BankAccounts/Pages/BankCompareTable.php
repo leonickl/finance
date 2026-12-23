@@ -67,20 +67,28 @@ final class BankCompareTable extends Page implements HasTable
         return $table
             ->query($query)
             ->columns([
-                TextColumn::make('id'),
                 TextColumn::make('text')
-                    ->getStateUsing(fn ($record) => mb_strlen($record->text) > 30
-                        ? mb_substr($record->text, 0, 30) . '...' : $record->text),
+                    ->getStateUsing(fn ($record) => mb_strlen($record->text) > 25
+                        ? mb_substr($record->text, 0, 25) . '...' : $record->text),
                 TextColumn::make('date')
                     ->sortable(),
                 TextColumn::make('money')
                     ->alignEnd(),
                 TextColumn::make('proposal')
                     ->label('Proposal')
-                    ->getStateUsing(fn (BankTransaction $record) => BankProposal::findFor($record)?->label())
+                    ->getStateUsing(function (BankTransaction $record) {
+                        $label = BankProposal::findFor($record)?->label();
+
+                        if ($label === null) {
+                            return '---';
+                        }
+
+                        return mb_strlen($label) > 30
+                            ? mb_substr($label, 0, 30) . '...' : $label;
+                    })
                     ->placeholder('—'),
                 TextColumn::make('transaction_match')
-                    ->label('Matching transaction')
+                    ->label('Matches')
                     ->getStateUsing(function (BankTransaction $record): ?string {
                         $matches = $this->matchingTransactions($record);
 
@@ -96,14 +104,14 @@ final class BankCompareTable extends Page implements HasTable
                             $transaction->text,
                         ))->implode("\n");
                     })
-                    ->placeholder('No match')
+                    ->placeholder('None')
                     ->wrap(),
             ])
             ->defaultSort('date', 'desc')
             ->searchable()
             ->recordActions([
                 Action::make('apply')
-                    ->label('Apply proposal')
+                    ->label('Apply')
                     ->icon('heroicon-m-check')
                     ->color('success')
                     ->action(function (BankTransaction $record): void {
@@ -116,7 +124,7 @@ final class BankCompareTable extends Page implements HasTable
                     })
                     ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) !== null),
                 Action::make('make-proposal')
-                    ->label('Create proposal')
+                    ->label('Propose')
                     ->icon('heroicon-m-light-bulb')
                     ->fillForm(fn (BankTransaction $record): array => [
                         'text_contains' => $record->text,
@@ -147,7 +155,7 @@ final class BankCompareTable extends Page implements HasTable
                     })
                     ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) === null),
                 Action::make('link-transaction')
-                    ->label('Link transaction')
+                    ->label('Link')
                     ->icon('heroicon-m-link')
                     ->color('info')
                     ->visible(fn (BankTransaction $record): bool => $this->matchingTransactions($record)->isNotEmpty())
@@ -177,7 +185,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->send();
                     }),
                 Action::make('create-transaction')
-                    ->label('Create transaction')
+                    ->label('Transaction')
                     ->icon('heroicon-m-plus')
                     ->fillForm(fn (BankTransaction $record): array => [
                         'text' => $record->text,
