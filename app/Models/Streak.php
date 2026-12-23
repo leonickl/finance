@@ -57,6 +57,8 @@ final class Streak extends Model
                 continue;
             }
 
+            $day = min(max(1, $this->day), $month->toCarbon()->endOfMonth()->day);
+
             Transaction::create(
                 debit: $this->debit,
                 credit: $this->credit,
@@ -65,7 +67,7 @@ final class Streak extends Model
                 date: Date::of(Carbon::create(
                     year: $month->year(),
                     month: $month->month(),
-                    day: $this->day,
+                    day: $day,
                 )),
             );
 
