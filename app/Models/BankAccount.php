@@ -57,7 +57,7 @@ final class BankAccount extends Model
             return;
         }
 
-        if (! $balance->currency()->equals($this->currency)) {
+        if ( ! $balance->currency()->equals($this->currency)) {
             throw new CurrencyMismatchException(found: $balance->currency(), expected: $this->currency);
         }
 

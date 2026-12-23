@@ -74,14 +74,14 @@ abstract readonly class CsvParser implements Parser
 
         $line = $lines->get($this->options->balanceLine);
 
-        if (! is_array($line)) {
+        if ( ! is_array($line)) {
             return null;
         }
 
         $amount = $line[$this->options->balanceCell] ?? null;
         $currency = $line[$this->options->balanceCurrencyCell] ?? null;
 
-        if (! is_string($amount) || ! is_string($currency) || $amount === '' || $currency === '') {
+        if ( ! is_string($amount) || ! is_string($currency) || $amount === '' || $currency === '') {
             return null;
         }
 
