@@ -48,8 +48,8 @@ final class Account extends Model
 
     protected function shortname(): Attribute
     {
-        return Attribute::get(fn () => strlen($this->fullname) > 20
-            ? substr(__($this->type->name), 0, 4) . ' – ' . substr($this->name, 0, 13)
+        return Attribute::get(fn () => mb_strlen($this->fullname) > 20
+            ? mb_substr(__($this->type->name), 0, 4) . ' – ' . mb_substr($this->name, 0, 13)
             : __($this->type->name) . ' – ' . $this->name);
     }
 
