@@ -39,6 +39,15 @@ final class User extends Authenticatable implements FilamentUser
         'remember_token',
     ];
 
+    protected static function booted(): void
+    {
+        self::creating(function (User $user): void {
+            if (self::query()->exists()) {
+                throw new \RuntimeException('Only a single user is supported.');
+            }
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *
