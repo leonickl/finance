@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\BankAccounts\Pages;
 
 use App\Filament\Resources\BankAccounts\BankAccountResource;
+use App\Filament\Resources\Transactions\TransactionResource;
 use App\Models\Account;
 use App\Models\BankAccount;
 use App\Models\BankProposal;
@@ -12,6 +13,7 @@ use App\Models\BankTransaction;
 use App\Models\Transaction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -23,6 +25,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 final class BankCompareTable extends Page implements HasTable
 {
@@ -32,6 +35,17 @@ final class BankCompareTable extends Page implements HasTable
     protected static string $resource = BankAccountResource::class;
 
     protected string $view = 'filament.resources.bank-accounts.pages.bank-compare-table';
+
+    public int | string $dateTolerance = 4;
+
+    /** @var array<int, Collection<int, Transaction>> */
+    private array $matchCache = [];
+
+    public function updatedDateTolerance(mixed $value): void
+    {
+        $this->dateTolerance = max(0, (int) $value);
+        $this->matchCache = [];
+    }
 
     public function mount(int | string $record): void
     {
@@ -62,11 +76,35 @@ final class BankCompareTable extends Page implements HasTable
                 TextColumn::make('money')
                     ->alignEnd(),
                 TextColumn::make('proposal')
-                    ->getStateUsing(fn ($record) => BankProposal::findFor($record)?->label()),
+                    ->label('Proposal')
+                    ->getStateUsing(fn (BankTransaction $record) => BankProposal::findFor($record)?->label())
+                    ->placeholder('—'),
+                TextColumn::make('transaction_match')
+                    ->label('Matching transaction')
+                    ->getStateUsing(function (BankTransaction $record): ?string {
+                        $matches = $this->matchingTransactions($record);
+
+                        if ($matches->isEmpty()) {
+                            return null;
+                        }
+
+                        return $matches->map(fn (Transaction $transaction): string => sprintf(
+                            '#%d %s %s %s',
+                            $transaction->id,
+                            $transaction->date->dashedDate(),
+                            (string) $transaction->value(),
+                            $transaction->text,
+                        ))->implode("\n");
+                    })
+                    ->placeholder('No match')
+                    ->wrap(),
             ])
             ->searchable()
-            ->actions([
+            ->recordActions([
                 Action::make('apply')
+                    ->label('Apply proposal')
+                    ->icon('heroicon-m-check')
+                    ->color('success')
                     ->action(function (BankTransaction $record): void {
                         $transaction = BankProposal::applyFor($record);
 
@@ -75,9 +113,11 @@ final class BankCompareTable extends Page implements HasTable
                             ->success()
                             ->send();
                     })
-                    ->visible(fn ($record) => BankProposal::findFor($record) !== null),
+                    ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) !== null),
                 Action::make('make-proposal')
-                    ->fillForm(fn (BankTransaction $record) => [
+                    ->label('Create proposal')
+                    ->icon('heroicon-m-light-bulb')
+                    ->fillForm(fn (BankTransaction $record): array => [
                         'text_contains' => $record->text,
                         'value_is_positive' => $record->value > 0,
                     ])
@@ -89,10 +129,11 @@ final class BankCompareTable extends Page implements HasTable
                             ->offColor('danger'),
                         Select::make('account_proposal')
                             ->options(Account::allNotArchived()
-                                ->sortBy(fn ($record) => $record->fullname)
+                                ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
                             ->required(),
-                        TextInput::make('text_proposal'),
+                        TextInput::make('text_proposal')
+                            ->required(),
                     ])
                     ->action(function (array $data): void {
                         BankProposal::create($data);
@@ -102,25 +143,57 @@ final class BankCompareTable extends Page implements HasTable
                             ->success()
                             ->send();
                     })
-                    ->visible(fn ($record) => BankProposal::findFor($record) === null),
+                    ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) === null),
+                Action::make('link-transaction')
+                    ->label('Link transaction')
+                    ->icon('heroicon-m-link')
+                    ->color('info')
+                    ->visible(fn (BankTransaction $record): bool => $this->matchingTransactions($record)->isNotEmpty())
+                    ->schema(function (BankTransaction $record): array {
+                        $matches = $this->matchingTransactions($record);
+
+                        return [
+                            Select::make('transaction_id')
+                                ->label('Matching transaction')
+                                ->options($this->matchOptions($matches))
+                                ->default($matches->first()?->id)
+                                ->required()
+                                ->searchable(),
+                            Placeholder::make('matches')
+                                ->label('Open transactions')
+                                ->content(new HtmlString($this->matchLinks($matches))),
+                        ];
+                    })
+                    ->action(function (array $data, BankTransaction $record): void {
+                        $record->update([
+                            'transaction_id' => $data['transaction_id'],
+                        ]);
+
+                        Notification::make()
+                            ->title('Linked bank transaction to transaction #' . $data['transaction_id'])
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('create-transaction')
-                    ->fillForm(fn (BankTransaction $record) => [
+                    ->label('Create transaction')
+                    ->icon('heroicon-m-plus')
+                    ->fillForm(fn (BankTransaction $record): array => [
                         'text' => $record->text,
                     ])
                     ->schema([
                         Select::make('other_account')
                             ->options(Account::allNotArchived()
-                                ->sortBy(fn ($record) => $record->fullname)
+                                ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
                             ->required(),
                         TextInput::make('text')
                             ->required(),
                     ])
-                    ->action(function (array $data, BankTransaction $bankTransaction): void {
-                        $account = $bankTransaction->bankAccount->account;
+                    ->action(function (array $data, BankTransaction $record): void {
+                        $account = $record->bankAccount->account;
                         $other_account = Account::find($data['other_account']);
 
-                        if ($bankTransaction->money->isPositive()) {
+                        if ($record->money->isPositive()) {
                             $debit = $account;
                             $credit = $other_account;
                         } else {
@@ -131,12 +204,12 @@ final class BankCompareTable extends Page implements HasTable
                         $transaction = Transaction::create(
                             debit: $debit,
                             credit: $credit,
-                            value: $bankTransaction->money->abs(),
+                            value: $record->money->abs(),
                             text: $data['text'],
-                            date: $bankTransaction->date(),
+                            date: $record->date(),
                         );
 
-                        $bankTransaction->update([
+                        $record->update([
                             'transaction_id' => $transaction->id,
                         ]);
 
@@ -165,7 +238,7 @@ final class BankCompareTable extends Page implements HasTable
                     ->schema([
                         Select::make('other_account')
                             ->options(Account::allNotArchived()
-                                ->sortBy(fn ($record) => $record->fullname)
+                                ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
                             ->required(),
                         TextInput::make('text'),
@@ -205,5 +278,53 @@ final class BankCompareTable extends Page implements HasTable
                     }),
             ])
             ->striped();
+    }
+
+    /**
+     * @return Collection<int, Transaction>
+     */
+    private function matchingTransactions(BankTransaction $record): Collection
+    {
+        return $this->matchCache[$record->id] ??= Transaction::findForBankTransaction(
+            $record,
+            max(0, (int) $this->dateTolerance),
+        )->values();
+    }
+
+    /**
+     * @param  Collection<int, Transaction>  $matches
+     * @return array<int, string>
+     */
+    private function matchOptions(Collection $matches): array
+    {
+        return $matches->mapWithKeys(fn (Transaction $transaction): array => [
+            $transaction->id => sprintf(
+                '#%d | %s | %s | %s -> %s | %s',
+                $transaction->id,
+                $transaction->date->dashedDate(),
+                (string) $transaction->value(),
+                $transaction->debit->name,
+                $transaction->credit->name,
+                $transaction->text,
+            ),
+        ])->all();
+    }
+
+    /**
+     * @param  Collection<int, Transaction>  $matches
+     */
+    private function matchLinks(Collection $matches): string
+    {
+        return $matches->map(function (Transaction $transaction): string {
+            $url = TransactionResource::getUrl('view', ['record' => $transaction]);
+
+            return sprintf(
+                '<div><a href="%s" target="_blank" class="text-primary-600 underline">#%d %s (%s)</a></div>',
+                e($url),
+                $transaction->id,
+                e($transaction->text),
+                e($transaction->date->dashedDate()),
+            );
+        })->implode('');
     }
 }

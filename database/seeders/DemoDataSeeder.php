@@ -186,6 +186,31 @@ final class DemoDataSeeder extends Seeder
         $this->bankTx($savingsBank, '2026-04-29', 'Transfer from Girokonto', 300.00, $eur, transaction: $this->findTransaction($savings, $giro, 300.00, '2026-04-29'));
         $this->bankTx($savingsBank, '2026-04-30', 'Interest credit', 15.50, $eur, transaction: $this->findTransaction($savings, $interestIncome, 15.50, '2026-04-30'));
 
+        // --- Compare-table demo scenarios (linking/matching) ---
+        $paypal = $this->account('PayPal', AccountType::BANK);
+        $paypalBank = $this->bankAccount($paypal, 'PayPal', $eur, 0.00);
+
+        // Multiple matches: one bank tx matches two existing transactions
+        $coffeeA = $this->tx($restaurants, $giro, 42.00, $eur, 'Coffee Shop Downtown', '2026-04-09');
+        $coffeeB = $this->tx($restaurants, $giro, 42.00, $eur, 'Coffee Shop Mall', '2026-04-11');
+        $this->bankTx($giroBank, '2026-04-10', 'COFFEE SHOP CARD PAYMENT', -42.00, $eur);
+
+        // Cross-bank transfer: same transaction matchable from both sides
+        $transferTx = $this->tx($savings, $giro, 200.00, $eur, 'Transfer Giro to Savings', '2026-04-08');
+        $this->bankTx($giroBank, '2026-04-08', 'TRANSFER TO SAVINGS', -200.00, $eur);
+        $this->bankTx($savingsBank, '2026-04-09', 'TRANSFER FROM GIRO', 200.00, $eur);
+
+        // Single match on PayPal
+        $trainTx = $this->tx($transport, $paypal, 15.50, $eur, 'Train ticket', '2026-04-07');
+        $this->bankTx($paypalBank, '2026-04-08', 'DB TRAIN TICKET', -15.50, $eur);
+
+        // No match (create only)
+        $this->bankTx($paypalBank, '2026-04-12', 'UNKNOWN SHOP 123', -9.99, $eur);
+
+        // Positive/incoming match on PayPal
+        $refundTx = $this->tx($paypal, $groceries, 30.00, $eur, 'Refund groceries', '2026-04-11');
+        $this->bankTx($paypalBank, '2026-04-12', 'REFUND GROCERY STORE', 30.00, $eur);
+
         // --- Bank proposals ---
         $this->proposal(true, 'SALARY', $salary, 'Salary');
         $this->proposal(false, 'REWE', $groceries, 'Groceries (REWE)');

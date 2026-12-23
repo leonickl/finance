@@ -80,7 +80,7 @@ final class Transaction extends Model
         return TransactionCollection::make([...$claims]);
     }
 
-    public static function findForBankTransaction(BankTransaction $bankTransaction): TransactionCollection
+    public static function findForBankTransaction(BankTransaction $bankTransaction, int $dateTolerance = 4): TransactionCollection
     {
         $builder = self::query();
 
@@ -98,6 +98,13 @@ final class Transaction extends Model
             ->where('value', $bankTransaction->value > 0 ? '>' : '<', '0'),
             // TODO check for currency?
         );
+
+        $dateTolerance = max(0, $dateTolerance);
+        $date = $bankTransaction->date()->carbon();
+        $builder->whereBetween('timestamp', [
+            $date->copy()->subDays($dateTolerance)->startOfDay(),
+            $date->copy()->addDays($dateTolerance)->endOfDay(),
+        ]);
 
         return $builder->get()->transactions();
     }

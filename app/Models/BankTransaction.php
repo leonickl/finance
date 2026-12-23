@@ -47,9 +47,9 @@ final class BankTransaction extends Model
         ];
     }
 
-    public function possibleTransactions(): TransactionCollection
+    public function possibleTransactions(int $dateTolerance = 4): TransactionCollection
     {
-        return Transaction::findForBankTransaction($this);
+        return Transaction::findForBankTransaction($this, $dateTolerance);
     }
 
     public static function countOccurrences(BankTransactionDto $transaction): int

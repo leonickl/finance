@@ -36,10 +36,11 @@ final class BankProposal extends Model
     public static function findFor(BankTransaction $transaction): ?self
     {
         return self::all()
-            ->first(fn (self $proposal) => str_contains(
-                mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $transaction->text)),
-                mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $proposal->text_contains)),
-            ));
+            ->first(fn (self $proposal) => $proposal->value_is_positive === ($transaction->value > 0)
+                && str_contains(
+                    mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $transaction->text)),
+                    mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $proposal->text_contains)),
+                ));
     }
 
     public static function applyFor(BankTransaction $record): ?Transaction
