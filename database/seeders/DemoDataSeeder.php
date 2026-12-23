@@ -9,6 +9,7 @@ use App\Models\BankAccount;
 use App\Models\BankProposal;
 use App\Models\BankTransaction;
 use App\Models\CashImport;
+use App\Models\ExchangeRate;
 use App\Models\Iban;
 use App\Models\Person;
 use App\Models\Setting;
@@ -211,6 +212,18 @@ final class DemoDataSeeder extends Seeder
         $refundTx = $this->tx($paypal, $groceries, 30.00, $eur, 'Refund groceries', '2026-04-11');
         $this->bankTx($paypalBank, '2026-04-12', 'REFUND GROCERY STORE', 30.00, $eur);
 
+        // --- Foreign currency transactions (mixed-currency demo) ---
+        $usd = Currency::new('USD');
+        $chf = Currency::new('CHF');
+
+        $this->exchangeRate('2026-03-15', 'USD', 'EUR', 0.92);
+        $this->exchangeRate('2026-04-20', 'USD', 'EUR', 0.93);
+        $this->exchangeRate('2026-03-10', 'CHF', 'EUR', 1.06);
+
+        $this->tx($giro, $freelance, 1200.00, $usd, 'US freelance invoice #42 (USD)', '2026-03-15');
+        $this->tx($travel, $giro, 180.00, $chf, 'Hotel Zurich (CHF)', '2026-03-10');
+        $this->tx($giro, $freelance, 500.00, $usd, 'US freelance invoice #43 (USD)', '2026-04-20');
+
         // --- Bank proposals ---
         $this->proposal(true, 'SALARY', $salary, 'Salary');
         $this->proposal(false, 'REWE', $groceries, 'Groceries (REWE)');
@@ -378,6 +391,14 @@ final class DemoDataSeeder extends Seeder
         $proposal->save();
 
         return $proposal;
+    }
+
+    private function exchangeRate(string $date, string $foreign, string $base, float $rate): void
+    {
+        ExchangeRate::query()->updateOrCreate(
+            ['date' => $date, 'foreign_currency' => $foreign, 'base_currency' => $base],
+            ['rate' => $rate],
+        );
     }
 
     private function streak(
