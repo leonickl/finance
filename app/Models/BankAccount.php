@@ -26,6 +26,13 @@ final class BankAccount extends Model
 {
     use CurrencyAttribute;
 
+    protected $fillable = [
+        'bank',
+        'account_id',
+        'balance',
+        'currency',
+    ];
+
     public function casts(): array
     {
         return ['balance' => 'float'];

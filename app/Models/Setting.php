@@ -15,6 +15,11 @@ final class Setting extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'key',
+        'value',
+    ];
+
     public static function findByName(string $name, ?string $defaultValue = null): self
     {
         return self::firstOrCreate([

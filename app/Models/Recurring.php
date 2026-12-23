@@ -16,6 +16,16 @@ use App\Types\Date\Month;
  */
 final class Recurring extends Model
 {
+    protected $table = 'recurring';
+
+    protected $fillable = [
+        'account_id',
+        'year',
+        'month',
+        'jump',
+        'finished',
+    ];
+
     protected function casts(): array
     {
         return [

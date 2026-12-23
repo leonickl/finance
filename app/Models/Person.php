@@ -15,6 +15,10 @@ use Illuminate\Support\Collection;
  */
 final class Person extends Model
 {
+    protected $fillable = [
+        'name',
+    ];
+
     public static function default(): Person
     {
         return new Person(['name' => '---']);

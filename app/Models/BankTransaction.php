@@ -35,7 +35,15 @@ final class BankTransaction extends Model
     use CurrencyAttribute;
 
     protected $fillable = [
+        'bank_account_id',
+        'date',
+        'text',
+        'value',
+        'currency',
         'transaction_id',
+        'skipped',
+        'src',
+        'iban',
     ];
 
     protected function casts(): array
