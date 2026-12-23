@@ -173,8 +173,10 @@ final class Transaction extends Model
 
     public function isSplitTransaction(): bool
     {
-        return $this->debit_id === Account::splitTransactions()->id
-            || $this->credit_id === Account::splitTransactions()->id;
+        $splitAccount = Account::splitAccount();
+
+        return $this->debit_id === $splitAccount->id
+            || $this->credit_id === $splitAccount->id;
     }
 
     public function hasRepayments(): bool
