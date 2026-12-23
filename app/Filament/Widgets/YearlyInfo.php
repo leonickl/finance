@@ -13,7 +13,7 @@ final class YearlyInfo extends StatsOverviewWidget
 {
     protected function getStats(): array
     {
-        $budget = new YearlyBudget(Year::now()->plus(session('lag', 0)));
+        $budget = new YearlyBudget(Year::now()->plus(request()->integer('lag')));
 
         return [
             Stat::make('Yearly Income', $budget->incomeSum())

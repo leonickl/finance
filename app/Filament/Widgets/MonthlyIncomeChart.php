@@ -17,7 +17,7 @@ final class MonthlyIncomeChart extends ChartWidget
 
     protected function getData(): array
     {
-        return (new MonthlyBudget(Month::now()->plus(session('lag'))))->incomeDonutData();
+        return (new MonthlyBudget(Month::now()->plus(request()->integer('lag'))))->incomeDonutData();
     }
 
     protected function getType(): string

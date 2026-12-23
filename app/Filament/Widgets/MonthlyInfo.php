@@ -13,7 +13,7 @@ final class MonthlyInfo extends StatsOverviewWidget
 {
     protected function getStats(): array
     {
-        $budget = new MonthlyBudget(Month::now()->plus(session('lag', 0)));
+        $budget = new MonthlyBudget(Month::now()->plus(request()->integer('lag')));
 
         return [
             Stat::make('Monthly Income', $budget->incomeSum())

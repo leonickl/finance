@@ -17,7 +17,7 @@ final class YearlyIncomeChart extends ChartWidget
 
     protected function getData(): array
     {
-        return (new YearlyBudget(Year::now()->plus(session('lag'))))->incomeDonutData();
+        return (new YearlyBudget(Year::now()->plus(request()->integer('lag'))))->incomeDonutData();
     }
 
     protected function getType(): string

@@ -17,7 +17,7 @@ final class YearlyExpensesChart extends ChartWidget
 
     protected function getData(): array
     {
-        return (new YearlyBudget(Year::now()->plus(session('lag'))))->expensesDonutData();
+        return (new YearlyBudget(Year::now()->plus(request()->integer('lag'))))->expensesDonutData();
     }
 
     protected function getType(): string

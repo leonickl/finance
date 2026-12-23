@@ -17,7 +17,7 @@ final class MonthlyExpensesChart extends ChartWidget
 
     protected function getData(): array
     {
-        return (new MonthlyBudget(Month::now()->plus(session('lag'))))->expensesDonutData();
+        return (new MonthlyBudget(Month::now()->plus(request()->integer('lag'))))->expensesDonutData();
     }
 
     protected function getType(): string

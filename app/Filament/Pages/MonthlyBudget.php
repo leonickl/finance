@@ -19,8 +19,6 @@ final class MonthlyBudget extends Page
     {
         $lag = request()->integer('lag');
 
-        session(['lag' => $lag]);
-
         return [
             Action::make('back')
                 ->url(route('filament.finance.pages.monthly-budget', ['lag' => $lag - 1])),
