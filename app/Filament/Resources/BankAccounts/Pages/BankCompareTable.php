@@ -132,6 +132,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->options(Account::allNotArchived()
                                 ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
+                            ->searchable()
                             ->required(),
                         TextInput::make('text_proposal')
                             ->required(),
@@ -186,6 +187,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->options(Account::allNotArchived()
                                 ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
+                            ->searchable()
                             ->required(),
                         TextInput::make('text')
                             ->required(),
@@ -241,6 +243,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->options(Account::allNotArchived()
                                 ->sortBy(fn (Account $account): string => $account->fullname)
                                 ->pluck('fullname', 'id'))
+                            ->searchable()
                             ->required(),
                         TextInput::make('text'),
                     ])
