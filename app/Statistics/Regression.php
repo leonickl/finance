@@ -87,8 +87,8 @@ final readonly class Regression
 
     private function r(): float
     {
-        return $this->sumXY * $this->n * $this->meanX * $this->meanY
-            / sqrt($this->sumXX * $this->n * $this->meanX * $this->meanX)
-            / sqrt($this->sumYY * $this->n * $this->meanY * $this->meanY);
+        return $this->sumXY - $this->n * $this->meanX * $this->meanY
+            / sqrt($this->sumXX - $this->n * $this->meanX * $this->meanX)
+            / sqrt($this->sumYY - $this->n * $this->meanY * $this->meanY);
     }
 }
