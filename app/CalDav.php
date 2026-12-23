@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use it\thecsea\simple_caldav_client\SimpleCalDAVClient;
 use RuntimeException;
 
-final class CalDav
+class CalDav
 {
     private string $url;
 
@@ -21,30 +21,37 @@ final class CalDav
 
     private string $password;
 
-    private SimpleCalDAVClient $client;
+    private ?SimpleCalDAVClient $client = null;
 
     /** @var array<int|string, mixed>|null */
     private ?array $calendars = null;
 
-    private function __construct()
+    public function __construct()
     {
         $this->url = (string) config('caldav.url');
         $this->user = (string) config('caldav.user');
         $this->password = (string) config('caldav.password');
-
-        $this->client = new SimpleCalDAVClient;
-        $this->client->connect($this->url, $this->user, $this->password);
     }
 
     public static function make(): self
     {
-        return new self;
+        return app()->bound(self::class) ? app(self::class) : new self;
+    }
+
+    private function client(): SimpleCalDAVClient
+    {
+        if ( ! $this->client instanceof SimpleCalDAVClient) {
+            $this->client = new SimpleCalDAVClient;
+            $this->client->connect($this->url, $this->user, $this->password);
+        }
+
+        return $this->client;
     }
 
     public function calendars(?string $id = null)
     {
         if ($this->calendars === null) {
-            $this->calendars = $this->client->findCalendars();
+            $this->calendars = $this->client()->findCalendars();
         }
 
         return $id === null ? collect($this->calendars)->values() : $this->calendars[$id];

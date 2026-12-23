@@ -3,7 +3,8 @@
         "dist",
         "node_modules",
         "storage",
-        "vendor"
+        "vendor",
+        "app/CalDav.php"
     ],
     "preset": "laravel",
     "rules": {
