@@ -38,8 +38,6 @@ final readonly class SpardaCsvParser extends CsvParser
             return null; // not a record
         }
 
-        // TODO: how to skip unbooked here?
-
         return new BankTransactionDto(
             date: Date::fromGermanDate($transaction[4]),
             text: $transaction[6] . '-' . $transaction[10],
