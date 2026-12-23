@@ -8,8 +8,10 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Types\Date\Month;
 use App\Types\Date\Year;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use RuntimeException;
 
 /**
  * @extends Collection<int, Transaction>
@@ -30,7 +32,25 @@ final class TransactionCollection extends Collection
 
         /** @var Transaction $transaction */
         foreach ($this as $transaction) {
-            $sum = $sum->plus($transaction->value()->convert($target, $transaction->date));
+            try {
+                $sum = $sum->plus($transaction->value()->convert($target, $transaction->date));
+            } catch (RuntimeException $e) {
+                static $warned = false;
+
+                if ( ! $warned) {
+                    $warned = true;
+
+                    try {
+                        Notification::make()
+                            ->title('Exchange rate unavailable')
+                            ->body($e->getMessage() . ' Run `php artisan exchange-rates:preload`.')
+                            ->warning()
+                            ->send();
+                    } catch (\Throwable) {
+                        // Ignore notification failures outside Filament/Livewire.
+                    }
+                }
+            }
         }
 
         return $sum;
