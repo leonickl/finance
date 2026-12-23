@@ -99,6 +99,7 @@ final class BankCompareTable extends Page implements HasTable
                     ->placeholder('No match')
                     ->wrap(),
             ])
+            ->defaultSort('date', 'desc')
             ->searchable()
             ->recordActions([
                 Action::make('apply')
