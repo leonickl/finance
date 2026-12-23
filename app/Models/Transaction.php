@@ -50,6 +50,7 @@ final class Transaction extends Model
         'claim_id',
         'group_uid',
         'person_id',
+        'streak_id',
     ];
 
     protected function casts(): array
@@ -62,6 +63,7 @@ final class Transaction extends Model
             'timestamp' => 'datetime',
             'claim_id' => 'int',
             'person_id' => 'int',
+            'streak_id' => 'int',
         ];
     }
 
@@ -118,6 +120,7 @@ final class Transaction extends Model
         ?string $groupUid = null,
         ?Transaction $claim = null,
         ?Person $person = null,
+        ?int $streakId = null,
     ): self {
         $transaction = new Transaction;
 
@@ -130,6 +133,7 @@ final class Transaction extends Model
         $transaction->date = $date ?? Date::now();
         $transaction->claim_id = $claim?->id;
         $transaction->person_id = $person?->id;
+        $transaction->streak_id = $streakId;
 
         $transaction->save();
 

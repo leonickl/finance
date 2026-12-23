@@ -47,13 +47,22 @@ final class Streak extends Model
         );
 
         foreach ($range->elements() as $month) {
-            $transactions = Transaction::query()
-                ->where('debit_id', $this->debit_id)
-                ->where('credit_id', $this->credit_id)
+            $exists = Transaction::query()
+                ->where(function ($query): void {
+                    $query->where('streak_id', $this->id)
+                        ->orWhere(function ($query): void {
+                            $query->whereNull('streak_id')
+                                ->where('debit_id', $this->debit_id)
+                                ->where('credit_id', $this->credit_id)
+                                ->where('text', $this->name)
+                                ->where('value', $this->value)
+                                ->where('currency', $this->currency->code());
+                        });
+                })
                 ->whereBetween('timestamp', [$month->toCarbon()->startOfMonth()->toDateString(), $month->toCarbon()->endOfMonth()->toDateString()])
-                ->first();
+                ->exists();
 
-            if ($transactions) {
+            if ($exists) {
                 continue;
             }
 
@@ -69,8 +78,8 @@ final class Streak extends Model
                     month: $month->month(),
                     day: $day,
                 )),
+                streakId: $this->id,
             );
-
         }
     }
 
