@@ -43,8 +43,10 @@ final class TransactionCollection extends Collection
 
     public static function allWithAccount(int $accountId, bool $desc = false): self
     {
-        $builder = Transaction::where('debit_id', $accountId)
-            ->orWhere('credit_id', $accountId);
+        $builder = Transaction::query()
+            ->where(fn ($query) => $query
+                ->where('debit_id', $accountId)
+                ->orWhere('credit_id', $accountId));
 
         if ($desc) {
             $builder->orderByDesc('timestamp');
