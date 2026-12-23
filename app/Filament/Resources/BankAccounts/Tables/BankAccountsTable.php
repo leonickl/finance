@@ -81,7 +81,17 @@ final class BankAccountsTable
                             return;
                         }
 
-                        $result = new UploadHandler($bankAccount)->uploadText($contents);
+                        try {
+                            $result = new UploadHandler($bankAccount)->uploadText($contents);
+                        } catch (\Throwable $e) {
+                            Notification::make()
+                                ->title('Bank import failed')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
 
                         Notification::make()
                             ->title("Uploaded {$result->count} bank transactions")
