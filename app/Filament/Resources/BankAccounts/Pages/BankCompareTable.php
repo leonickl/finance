@@ -68,25 +68,35 @@ final class BankCompareTable extends Page implements HasTable
             ->query($query)
             ->columns([
                 TextColumn::make('text')
-                    ->getStateUsing(fn ($record) => mb_strlen($record->text) > 25
-                        ? mb_substr($record->text, 0, 25) . '...' : $record->text),
+                    ->limit(25)
+                    ->tooltip(fn (BankTransaction $record): string => $record->text)
+                    ->action(
+                        Action::make('show_text')
+                            ->modalHeading('Bank transaction text')
+                            ->modalContent(fn (BankTransaction $record): HtmlString => new HtmlString(
+                                '<div class="whitespace-pre-wrap text-sm">' . e($record->text) . '</div>',
+                            ))
+                            ->modalSubmitAction(false)
+                            ->modalCancelActionLabel('Close'),
+                    ),
                 TextColumn::make('date')
                     ->sortable(),
                 TextColumn::make('money')
                     ->alignEnd(),
                 TextColumn::make('proposal')
                     ->label('Proposal')
-                    ->getStateUsing(function (BankTransaction $record) {
-                        $label = BankProposal::findFor($record)?->label();
-
-                        if ($label === null) {
-                            return '---';
-                        }
-
-                        return mb_strlen($label) > 30
-                            ? mb_substr($label, 0, 30) . '...' : $label;
-                    })
-                    ->placeholder('—'),
+                    ->getStateUsing(fn (BankTransaction $record): string => BankProposal::findFor($record)?->label() ?? '---')
+                    ->limit(30)
+                    ->tooltip(fn (BankTransaction $record): ?string => BankProposal::findFor($record)?->label())
+                    ->action(
+                        Action::make('show_proposal')
+                            ->modalHeading('Proposal')
+                            ->modalContent(fn (BankTransaction $record): HtmlString => new HtmlString(
+                                '<div class="whitespace-pre-wrap text-sm">' . e(BankProposal::findFor($record)?->label() ?? 'No proposal') . '</div>',
+                            ))
+                            ->modalSubmitAction(false)
+                            ->modalCancelActionLabel('Close'),
+                    ),
                 TextColumn::make('transaction_match')
                     ->label('Matches')
                     ->getStateUsing(function (BankTransaction $record): ?string {
