@@ -332,7 +332,7 @@ final class DemoDataSeeder extends Seeder
         ?string $groupUid = null,
         ?Transaction $claim = null,
     ): Transaction {
-        return Transaction::create(
+        return Transaction::make(
             debit: $debit,
             credit: $credit,
             value: Money::new($value, $currency),

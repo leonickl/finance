@@ -24,7 +24,7 @@ function balAccount(string $name, AccountType $type = AccountType::BANK): Accoun
 
 function balTx(Account $debit, Account $credit, float $value, string $currency, string $date, string $text = 'tx'): Transaction
 {
-    return Transaction::create(
+    return Transaction::make(
         debit: $debit,
         credit: $credit,
         value: Money::new($value, Currency::new($currency)),

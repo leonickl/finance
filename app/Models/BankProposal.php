@@ -71,7 +71,7 @@ final class BankProposal extends Model
             throw new Exception('Proposal account not found');
         }
 
-        $transaction = Transaction::create(
+        $transaction = Transaction::make(
             debit: $debit,
             credit: $credit,
             value: $record->money->abs(),

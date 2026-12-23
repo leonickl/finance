@@ -222,7 +222,7 @@ final class BankCompareTable extends Page implements HasTable
                             $credit = $account;
                         }
 
-                        $transaction = Transaction::create(
+                        $transaction = Transaction::make(
                             debit: $debit,
                             credit: $credit,
                             value: $record->money->abs(),
@@ -308,7 +308,7 @@ final class BankCompareTable extends Page implements HasTable
                                 $credit = $account;
                             }
 
-                            $transaction = Transaction::create(
+                            $transaction = Transaction::make(
                                 debit: $debit,
                                 credit: $credit,
                                 value: $bankTransaction->money->abs(),

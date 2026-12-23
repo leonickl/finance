@@ -26,7 +26,7 @@ function xrAccount(string $name, AccountType $type = AccountType::BANK): Account
 
 function xrTx(Account $debit, Account $credit, float $value, string $currency, string $date, string $text = 'tx'): Transaction
 {
-    return Transaction::create(
+    return Transaction::make(
         debit: $debit,
         credit: $credit,
         value: Money::new($value, Currency::new($currency)),

@@ -133,7 +133,7 @@ final class ImportCash extends Command
                     : [$cash_account->id => $cash_account->fullname],
             );
 
-            $transaction = Transaction::create(
+            $transaction = Transaction::make(
                 debit: Account::find($debit_id),
                 credit: Account::find($credit_id),
                 value: Money::new($value, Currency::new($currency)),

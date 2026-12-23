@@ -57,7 +57,7 @@ function makeBankTransaction(BankAccount $bankAccount, float $value, string $dat
 
 function makeTransaction(Account $debit, Account $credit, float $value, string $date, string $text = 'tx'): Transaction
 {
-    return Transaction::create(
+    return Transaction::make(
         debit: $debit,
         credit: $credit,
         value: Money::new($value, Currency::new('EUR')),

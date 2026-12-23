@@ -109,7 +109,7 @@ final class Transaction extends Model
         return $builder->get()->transactions();
     }
 
-    public static function create(
+    public static function make(
         Account $debit,
         Account $credit,
         Money $value,
