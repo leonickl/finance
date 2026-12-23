@@ -6,11 +6,11 @@ namespace App\Filament\Resources\Transactions\Schemas;
 
 use App\Models\Account;
 use App\Models\Transaction;
+use App\Types\Currency;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
 
 final class TransactionForm
 {
@@ -30,9 +30,16 @@ final class TransactionForm
                 TextInput::make('value')
                     ->required()
                     ->numeric(),
-                TextInput::make('currency')
-                    ->formatStateUsing(fn (Transaction $transaction) => $transaction->currency?->code())
-                    ->default('EUR')
+                Select::make('currency')
+                    ->options(fn (): array => collect([
+                        'EUR', 'USD', 'GBP', 'CHF', 'JPY', 'PLN', 'CZK', 'SEK', 'NOK', 'DKK',
+                        'HUF', 'RON', 'BGN', 'HRK', 'ISK', 'CAD', 'AUD', 'NZD', 'CNY', 'TRY',
+                        'BRL', 'INR', 'KRW', 'ZAR', 'MXN', 'SGD', 'HKD', 'THB', 'IDR', 'MYR',
+                        'PHP', 'ILS',
+                    ])->mapWithKeys(fn (string $code): array => [$code => $code])->all())
+                    ->formatStateUsing(fn ($state): ?string => $state instanceof Currency ? $state->code() : $state)
+                    ->default(Currency::default()->code())
+                    ->searchable()
                     ->required(),
                 DatePicker::make('timestamp')
                     ->required()

@@ -23,10 +23,17 @@ final class TransactionCollection extends Collection
             ->minus($credit->sumValues());
     }
 
-    public function sumValues(): Money
+    public function sumValues(?Currency $target = null): Money
     {
-        return Money::zero(Currency::default())
-            ->plusAll(...self::extractValues($this));
+        $target ??= Currency::default();
+        $sum = Money::zero($target);
+
+        /** @var Transaction $transaction */
+        foreach ($this as $transaction) {
+            $sum = $sum->plus($transaction->value()->convert($target, $transaction->date));
+        }
+
+        return $sum;
     }
 
     public static function extractValues(Collection $transactions): Collection

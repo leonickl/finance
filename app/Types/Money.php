@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Types;
 
+use App\Services\ExchangeRateService;
+use App\Types\Date\Date;
+use RuntimeException;
+
 final readonly class Money implements Floatable
 {
     private function __construct(private int $int, private Currency $currency) {}
@@ -24,7 +28,9 @@ final readonly class Money implements Floatable
             return self::zero(Currency::default());
         }
 
-        return self::zero(Currency::default())
+        $first = $values[0];
+
+        return self::zero($first->currency())
             ->plusAll(...$values)
             ->divideByInt(count($values));
     }
@@ -40,17 +46,31 @@ final readonly class Money implements Floatable
             return new self($this->int + $other->int, $this->currency);
         }
 
-        return $this->plus($other->convert($this->currency()));
+        throw new RuntimeException(
+            "Cannot add different currencies without conversion: {$this->currency->code()} and {$other->currency->code()}."
+        );
     }
 
     /**
-     * TODO: real conversion
+     * Convert using the fixed exchange rate for the given date.
+     * Rate direction: base per 1 unit of foreign currency.
      */
-    public function convert(Currency $currency): self
+    public function convert(Currency $to, Date $date, ?Currency $base = null): self
     {
-        info('conversion from ' . $this->currency()->code() . ' to ' . $currency->code());
+        $base ??= Currency::default();
 
-        return new self($this->int, $currency);
+        if ($this->currency->equals($to)) {
+            return $this;
+        }
+
+        $service = app(ExchangeRateService::class);
+
+        $fromRate = $this->currency->equals($base) ? 1.0 : $service->rate($this->currency, $date, $base);
+        $toRate = $to->equals($base) ? 1.0 : $service->rate($to, $date, $base);
+
+        $converted = (int) round($this->int * $fromRate / $toRate, 0, PHP_ROUND_HALF_UP);
+
+        return new self($converted, $to);
     }
 
     public function currency(): Currency
@@ -86,6 +106,10 @@ final readonly class Money implements Floatable
 
     public function divide(Money $other): float
     {
+        if ( ! $this->currency->equals($other->currency)) {
+            throw new RuntimeException('Cannot divide money values with different currencies.');
+        }
+
         return $this->int / $other->int;
     }
 
@@ -109,21 +133,22 @@ final readonly class Money implements Floatable
         return $this->int < 0;
     }
 
-    /**
-     * TODO: conversion
-     */
-    public function equals(Money $other): bool
+    public function equals(self $other, ?Date $date = null): bool
     {
         if ($this->currency->equals($other->currency)) {
             return $this->int === $other->int;
         }
 
-        return $this->equals($other->convert($this->currency()));
+        if ($date === null) {
+            return false;
+        }
+
+        return $this->equals($other->convert($this->currency, $date), $date);
     }
 
     private function divideByInt(int $divisor): self
     {
-        return new self((int) ($this->int / $divisor), $this->currency);
+        return new self((int) round($this->int / $divisor), $this->currency);
     }
 
     public function toArray(): array

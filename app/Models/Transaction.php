@@ -184,7 +184,9 @@ final class Transaction extends Model
 
     public function repaid(): Attribute
     {
-        return Attribute::get(fn () => $this->hasRepayments() ? $this->repayments->transactions()->sumValues() : null);
+        return Attribute::get(fn () => $this->hasRepayments()
+            ? $this->repayments->transactions()->sumValues($this->value()->currency())
+            : null);
     }
 
     public function rest(): Attribute
