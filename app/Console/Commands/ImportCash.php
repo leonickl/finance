@@ -12,6 +12,7 @@ use App\Types\Currency;
 use App\Types\Date\Date;
 use App\Types\Money;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Throwable;
 
 use function Laravel\Prompts\confirm;
@@ -23,50 +24,41 @@ final class ImportCash extends Command
 {
     protected $signature = 'cash:import {calendar_id} {--dry} {--cash-account-id=}';
 
-    protected $description = 'Import cash transactions from a caldav calendar url.';
+    protected $description = 'Import cash transactions from a caldav calendar.';
 
-    public function handle(): void
+    public function handle(): int
     {
+        $todos = $this->todos();
+
         if ($this->option('dry')) {
-            $this->table(['uid', 'date', 'value', 'currency', 'text'], $this->todos()->map(fn ($todo) => [
+            $this->table(['uid', 'date', 'value', 'currency', 'text'], $todos->map(fn (object $todo): array => [
                 'uid' => mb_substr($todo->uid, 0, 10) . '...',
                 'date' => $todo->date,
                 'value' => $todo->value,
                 'currency' => $todo->currency,
                 'text' => $todo->text,
-            ]));
+            ])->all());
 
-            return;
+            return self::SUCCESS;
         }
 
         $accounts = Account::allNotArchived();
+        $cashAccount = $this->resolveCashAccount($accounts);
 
-        $cash_account_id = $this->option('cash-account-id');
+        if ( ! $cashAccount instanceof Account) {
+            $this->error('Cash account not found.');
 
-        if ($cash_account_id === null) {
-            $cash_account_id = search(
-                label: 'Target Account',
-                options: fn (string $value) => mb_strlen($value) > 0
-                    ? $accounts
-                        ->filter(fn ($account) => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
-                        ->pluck('fullname', 'id')
-                        ->toArray()
-                    : $accounts
-                        ->pluck('fullname', 'id')
-                        ->toArray(),
-            );
+            return self::FAILURE;
         }
-
-        $cash_account = Account::find((int) $cash_account_id);
 
         $currencies = Transaction::pluck('currency')
             ->unique()
-            ->map(fn ($currency) => $currency->code())
+            ->map(fn (Currency $currency): string => $currency->code())
             ->values();
 
         $this->newLine(2);
 
-        foreach ($this->todos() as $todo) {
+        foreach ($todos as $todo) {
             if (CashImport::query()->where('uid', $todo->uid)->exists()) {
                 $this->line("Skipped existing ({$todo->uid})");
                 $this->newLine();
@@ -74,15 +66,9 @@ final class ImportCash extends Command
                 continue;
             }
 
-            // currency -> or edit
-            // debit account: geldbeutel -> or enter
-            // credit account: geldbeutel -> or enter
-
             $this->info($todo->raw);
 
-            $proceed = confirm('Proceed with this record?');
-
-            if ( ! $proceed) {
+            if ( ! confirm('Proceed with this record?')) {
                 continue;
             }
 
@@ -90,7 +76,7 @@ final class ImportCash extends Command
                 label: 'Value',
                 default: $todo->value,
                 required: true,
-                validate: fn (string $value) => preg_match('/^-?\d+([.,]\d{1,2})?$/', $value)
+                validate: fn (string $value): ?string => preg_match('/^-?\d+([.,]\d{1,2})?$/', $value)
                     ? null
                     : 'Please enter a valid number with up to 2 decimal places.'
             );
@@ -106,80 +92,115 @@ final class ImportCash extends Command
                 label: 'Currency',
                 options: $currencies,
                 default: mb_strtoupper(str_replace('€', 'EUR', $todo->currency)),
-                validate: fn (string $value) => mb_strlen($value) === 3
+                validate: fn (string $value): ?string => mb_strlen($value) === 3
                     ? null
                     : 'Please enter a valid currency code.',
             );
 
             $text = text('Text', default: $todo->text, required: true);
 
-            $debit_id = search(
-                label: 'Debit Account',
-                options: fn (string $value) => mb_strlen($value) > 0
-                    ? $accounts
-                        ->filter(fn ($account) => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
-                        ->pluck('fullname', 'id')
-                        ->toArray()
-                    : [$cash_account->id => $cash_account->fullname],
-            );
-
-            $credit_id = search(
-                label: 'Credit Account',
-                options: fn (string $value) => mb_strlen($value) > 0
-                    ? $accounts
-                        ->filter(fn ($account) => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
-                        ->pluck('fullname', 'id')
-                        ->toArray()
-                    : [$cash_account->id => $cash_account->fullname],
-            );
+            $debit = $this->resolveAccount($accounts, $cashAccount, 'Debit Account');
+            $credit = $this->resolveAccount($accounts, $cashAccount, 'Credit Account');
 
             $transaction = Transaction::make(
-                debit: Account::find($debit_id),
-                credit: Account::find($credit_id),
+                debit: $debit,
+                credit: $credit,
                 value: Money::new($value, Currency::new($currency)),
                 text: $text,
                 date: Date::fromDashed($todo->date),
             );
 
-            $cash_import = CashImport::create([
+            $cashImport = CashImport::create([
                 'uid' => $todo->uid,
                 'raw' => $todo->raw,
                 'transaction_id' => $transaction->id,
             ]);
 
-            $this->line("Created transaction {$transaction->id} and noted imported record {$cash_import->id}.");
+            $this->line("Created transaction {$transaction->id} and noted imported record {$cashImport->id}.");
 
             try {
-                CalDav::make()
-                    ->completeTodo($this->argument('calendar_id'), $todo->uid);
+                CalDav::make()->completeTodo($this->argument('calendar_id'), $todo->uid);
             } catch (Throwable $e) {
-                $this->line('Error completing todo: ' . $e->getMessage());
+                $this->warn('Error completing todo: ' . $e->getMessage());
             }
 
             $this->newLine();
         }
+
+        return self::SUCCESS;
     }
 
-    private function todos()
+    private function resolveCashAccount(Collection $accounts): ?Account
+    {
+        $cashAccountId = $this->option('cash-account-id');
+
+        if ($cashAccountId === null) {
+            $cashAccountId = search(
+                label: 'Target Account',
+                options: fn (string $value): array => $this->accountOptions($accounts, $value),
+            );
+        }
+
+        return Account::find((int) $cashAccountId);
+    }
+
+    private function resolveAccount(Collection $accounts, Account $cashAccount, string $label): Account
+    {
+        $id = search(
+            label: $label,
+            options: function (string $value) use ($accounts, $cashAccount): array {
+                if (mb_strlen($value) > 0) {
+                    return $this->accountOptions($accounts, $value);
+                }
+
+                return [$cashAccount->id => $cashAccount->fullname];
+            },
+        );
+
+        $account = $accounts->firstWhere('id', (int) $id) ?? Account::find((int) $id);
+
+        if ( ! $account instanceof Account) {
+            throw new \RuntimeException("Selected account {$id} was not found.");
+        }
+
+        return $account;
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    private function accountOptions(Collection $accounts, string $value): array
+    {
+        $filtered = mb_strlen($value) > 0
+            ? $accounts->filter(fn (Account $account): bool => str_contains(mb_strtolower($account->fullname), mb_strtolower($value)))
+            : $accounts;
+
+        return $filtered->pluck('fullname', 'id')->toArray();
+    }
+
+    private function todos(): Collection
     {
         $uids = CashImport::query()->pluck('uid');
 
         return CalDav::make()
             ->todos($this->argument('calendar_id'))
-            ->filter(fn (array $todo) => @$todo['STATUS'] !== 'COMPLETED'
-                && ! in_array($todo['UID'], $uids->toArray()))
-            ->map(function (array $todo) {
-                $uid = $todo['UID'];
+            ->filter(fn (array $todo): bool => ($todo['STATUS'] ?? null) !== 'COMPLETED'
+                && ! in_array($todo['UID'] ?? null, $uids->toArray(), true))
+            ->map(function (array $todo): ?object {
+                $uid = $todo['UID'] ?? null;
 
-                if ( ! $uid) {
-                    $this->error('no uid found');
-                    exit;
+                if ( ! is_string($uid) || $uid === '') {
+                    $this->warn('Skipping todo without UID.');
+
+                    return null;
                 }
 
-                $date = @$todo['DUE'] ?: mb_substr($todo['CREATED'], 0, 8);
+                $created = (string) ($todo['CREATED'] ?? '');
+                $due = (string) ($todo['DUE'] ?? '');
+                $date = $due !== '' ? $due : mb_substr($created, 0, 8);
                 $date = mb_substr($date, 0, 4) . '-' . mb_substr($date, 4, 2) . '-' . mb_substr($date, 6, 2);
 
-                $summary = $todo['SUMMARY'];
+                $summary = (string) ($todo['SUMMARY'] ?? '');
 
                 $value = '';
                 $currency = '';
@@ -202,7 +223,7 @@ final class ImportCash extends Command
 
                     $text .= $char;
 
-                    if (in_array(mb_strtolower($text), ['€', 'eur'])) {
+                    if (in_array(mb_strtolower($text), ['€', 'eur'], true)) {
                         $currency = $text;
                         $text = '';
                     }
@@ -211,6 +232,8 @@ final class ImportCash extends Command
                 $raw = "{$date} - {$summary}";
 
                 return (object) compact('uid', 'date', 'value', 'currency', 'text', 'summary', 'raw');
-            });
+            })
+            ->filter()
+            ->values();
     }
 }
