@@ -9,7 +9,6 @@ use App\Types\Currency;
 use App\Types\Date\Date;
 use App\Types\Money;
 use App\Types\Number;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Override;
 
@@ -35,13 +34,10 @@ final readonly class SpardaCsvParser extends CsvParser
     #[Override]
     public function arrayToTransaction(array $transaction): ?BankTransactionDto
     {
-        if (count($transaction) < 6) {
+        if (count($transaction) < 13) {
             return null; // not a record
         }
 
-        if (Date::fromGermanDate($transaction[4])->carbon()->lessThan(Carbon::create(2024, 03, 20))) {
-            return null;
-        }
         // TODO: how to skip unbooked here?
 
         return new BankTransactionDto(
@@ -51,7 +47,7 @@ final readonly class SpardaCsvParser extends CsvParser
                 Number::floatFromGerman($transaction[11]),
                 Currency::new($transaction[12]),
             ),
-            iban: Iban::extract($transaction[11]),
+            iban: Iban::extract($transaction[6] . ' ' . $transaction[10]),
             bankAccountId: $this->bankAccountId,
         );
     }
