@@ -16,15 +16,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $trustedProxies = env('TRUSTED_PROXIES');
 
-        if ($trustedProxies !== null && $trustedProxies !== '') {
-            $middleware->trustProxies(
-                at: $trustedProxies === '*' ? '*' : array_map(trim(...), explode(',', $trustedProxies)),
-                headers: Request::HEADER_X_FORWARDED_FOR |
-                    Request::HEADER_X_FORWARDED_HOST |
-                    Request::HEADER_X_FORWARDED_PORT |
-                    Request::HEADER_X_FORWARDED_PROTO,
-            );
-        }
+        $middleware->trustProxies(
+            at: match (true) {
+                $trustedProxies === '*' => '*',
+                is_string($trustedProxies) && $trustedProxies !== '' => array_map(trim(...), explode(',', $trustedProxies)),
+                default => ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+            },
+            headers: Request::HEADER_X_FORWARDED_FOR |
+                Request::HEADER_X_FORWARDED_HOST |
+                Request::HEADER_X_FORWARDED_PORT |
+                Request::HEADER_X_FORWARDED_PROTO,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
