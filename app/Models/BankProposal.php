@@ -37,14 +37,15 @@ final class BankProposal extends Model
     {
         $text = mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $transaction->text));
 
-        return self::all()
+        return self::query()
+            ->where('value_is_positive', $transaction->value > 0)
+            ->get()
             ->filter(fn (self $proposal): bool => filled(mb_trim($proposal->text_contains)))
             ->sortByDesc(fn (self $proposal): int => mb_strlen($proposal->text_contains))
-            ->first(fn (self $proposal) => $proposal->value_is_positive === ($transaction->value > 0)
-                && str_contains(
-                    $text,
-                    mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $proposal->text_contains)),
-                ));
+            ->first(fn (self $proposal): bool => str_contains(
+                $text,
+                mb_strtolower(str_replace(["\r\n", "\n"], [' ', ' '], $proposal->text_contains)),
+            ));
     }
 
     public static function applyFor(BankTransaction $record): ?Transaction

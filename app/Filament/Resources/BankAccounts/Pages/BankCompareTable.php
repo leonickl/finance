@@ -41,6 +41,9 @@ final class BankCompareTable extends Page implements HasTable
     /** @var array<int, Collection<int, Transaction>> */
     private array $matchCache = [];
 
+    /** @var array<int, BankProposal|null> */
+    private array $proposalCache = [];
+
     public function updatedDateTolerance(mixed $value): void
     {
         $this->dateTolerance = max(0, (int) $value);
@@ -85,14 +88,14 @@ final class BankCompareTable extends Page implements HasTable
                     ->alignEnd(),
                 TextColumn::make('proposal')
                     ->label('Proposal')
-                    ->getStateUsing(fn (BankTransaction $record): string => BankProposal::findFor($record)?->label() ?? '---')
+                    ->getStateUsing(fn (BankTransaction $record): string => $this->proposalFor($record)?->label() ?? '---')
                     ->limit(30)
-                    ->tooltip(fn (BankTransaction $record): ?string => BankProposal::findFor($record)?->label())
+                    ->tooltip(fn (BankTransaction $record): ?string => $this->proposalFor($record)?->label())
                     ->action(
                         Action::make('show_proposal')
                             ->modalHeading('Proposal')
                             ->modalContent(fn (BankTransaction $record): HtmlString => new HtmlString(
-                                '<div class="whitespace-pre-wrap text-sm">' . e(BankProposal::findFor($record)?->label() ?? 'No proposal') . '</div>',
+                                '<div class="whitespace-pre-wrap text-sm">' . e($this->proposalFor($record)?->label() ?? 'No proposal') . '</div>',
                             ))
                             ->modalSubmitAction(false)
                             ->modalCancelActionLabel('Close'),
@@ -132,7 +135,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->success()
                             ->send();
                     })
-                    ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) !== null),
+                    ->visible(fn (BankTransaction $record): bool => $this->proposalFor($record) !== null),
                 Action::make('make-proposal')
                     ->label('Propose')
                     ->icon('heroicon-m-light-bulb')
@@ -163,7 +166,7 @@ final class BankCompareTable extends Page implements HasTable
                             ->success()
                             ->send();
                     })
-                    ->visible(fn (BankTransaction $record): bool => BankProposal::findFor($record) === null),
+                    ->visible(fn (BankTransaction $record): bool => $this->proposalFor($record) === null),
                 Action::make('link-transaction')
                     ->label('Link')
                     ->icon('heroicon-m-link')
@@ -330,6 +333,11 @@ final class BankCompareTable extends Page implements HasTable
                     }),
             ])
             ->striped();
+    }
+
+    private function proposalFor(BankTransaction $record): ?BankProposal
+    {
+        return $this->proposalCache[$record->id] ??= BankProposal::findFor($record);
     }
 
     /**
