@@ -7,6 +7,6 @@ use App\Mcp\Servers\FinanceServer;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 
-Route::middleware([VerifyMcpApiKey::class])->group(function (): void {
+Route::middleware(['throttle:60,1', VerifyMcpApiKey::class])->group(function (): void {
     Mcp::web('/mcp/finance', FinanceServer::class);
 });

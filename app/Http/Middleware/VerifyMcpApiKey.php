@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 final class VerifyMcpApiKey
@@ -28,6 +29,15 @@ final class VerifyMcpApiKey
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        Log::info('MCP request', [
+            'method' => $request->input('method'),
+            'tool' => data_get($request->input('params'), 'name'),
+            'status' => $response->getStatusCode(),
+            'ip' => $request->ip(),
+        ]);
+
+        return $response;
     }
 }
