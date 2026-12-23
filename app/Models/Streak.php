@@ -29,6 +29,17 @@ final class Streak extends Model
 {
     use CurrencyAttribute;
 
+    protected $fillable = [
+        'day',
+        'first',
+        'last',
+        'name',
+        'value',
+        'currency',
+        'debit_id',
+        'credit_id',
+    ];
+
     protected function casts(): array
     {
         return ['value' => 'float'];
@@ -59,7 +70,7 @@ final class Streak extends Model
                                 ->where('currency', $this->currency->code());
                         });
                 })
-                ->whereBetween('timestamp', [$month->toCarbon()->startOfMonth()->toDateString(), $month->toCarbon()->endOfMonth()->toDateString()])
+                ->whereBetween('timestamp', [$month->toCarbon()->startOfMonth()->startOfDay(), $month->toCarbon()->endOfMonth()->endOfDay()])
                 ->exists();
 
             if ($exists) {
