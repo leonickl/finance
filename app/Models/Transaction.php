@@ -142,6 +142,8 @@ final class Transaction extends Model
 
     public function toSearchableArray(): array
     {
+        $this->loadMissing(['debit', 'credit', 'person']);
+
         return [
             'id' => (int) $this->id,
             'debit_id' => (int) $this->debit_id,
